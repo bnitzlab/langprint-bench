@@ -9,6 +9,13 @@
     const root = document.documentElement;
     const status = document.getElementById('book-position');
     const navigation = document.querySelector('.book-nav');
+    const pageJumpButton = navigation.querySelector('[data-page-jump]');
+    const pageJump = document.getElementById('page-jump');
+    const pageInput = document.getElementById('page-number');
+    const pageJumpLabel = pageJump.querySelector('label');
+    const pageJumpSubmit = pageJump.querySelector('[type="submit"]');
+    pageInput.max = String(totalPages);
+    pageJump.querySelector('.page-total').textContent = `/ ${totalPages}`;
     const languageNavigation = document.querySelector('.language-nav');
     const languageName = document.querySelector('.language-name');
     const languageButtons = [...document.querySelectorAll('.language-nav [data-step]')];
@@ -32,6 +39,7 @@
       for (const book of books) book.book.dataset.spread = String(current);
       const book = activeBook();
       const ui = book.locale.ui;
+      if (pageJump.hidden) pageInput.value = String(currentFolio);
       status.textContent = wide.matches
         ? book.spreads[current].getAttribute('aria-label')
         : `${book.locale.nativeName} · ${ui.page} ${pageNumber(book, currentFolio)} / ${pageNumber(book, totalPages)}`;
@@ -40,8 +48,13 @@
     function localizeControls() {
       const book = activeBook(), ui = book.locale.ui;
       navigation.querySelector('[data-jump="home"]').setAttribute('aria-label', ui.home);
-      navigation.querySelector('[data-jump="contents"]').setAttribute('aria-label', ui.contents);
-      navigation.setAttribute('aria-label', `${ui.home} · ${ui.contents}`);
+      pageJumpButton.setAttribute('aria-label', ui.goToPage);
+      pageJumpLabel.textContent = ui.goToPage;
+      pageJumpSubmit.textContent = ui.go;
+      pageJump.lang = book.lang;
+      pageJump.dir = book.dir;
+      pageJump.style.fontFamily = book.block.style.fontFamily;
+      navigation.setAttribute('aria-label', `${ui.home} · ${ui.goToPage}`);
       if (languageNavigation) {
         languageNavigation.hidden = wide.matches;
         languageNavigation.dir = 'ltr';
@@ -250,10 +263,45 @@
       jumpTo(folio);
     }
 
+    function closePageJump(restoreFocus = false) {
+      pageJump.hidden = true;
+      pageJumpButton.setAttribute('aria-expanded', 'false');
+      pageInput.value = String(currentFolio);
+      if (restoreFocus) pageJumpButton.focus({preventScroll: true});
+    }
+
+    pageJumpButton.addEventListener('click', () => {
+      if (!pageJump.hidden) { closePageJump(); return; }
+      pageJump.hidden = false;
+      pageJumpButton.setAttribute('aria-expanded', 'true');
+      pageInput.value = String(currentFolio);
+      pageInput.focus({preventScroll: true});
+      pageInput.select();
+    });
+    pageJump.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!pageInput.reportValidity()) return;
+      const folio = pageInput.valueAsNumber;
+      closePageJump(true);
+      navigateTo(folio);
+    });
+    document.addEventListener('click', event => {
+      if (!navigation.contains(event.target)) closePageJump();
+    });
+    navigation.addEventListener('focusout', event => {
+      if (!navigation.contains(event.relatedTarget)) closePageJump();
+    });
+    navigation.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || pageJump.hidden) return;
+      event.preventDefault();
+      closePageJump(true);
+    });
+
     navigation.addEventListener('click', event => {
       const link = event.target.closest('a[data-jump]');
       if (!link || !normalClick(event)) return;
       event.preventDefault();
+      closePageJump();
       navigateTo(Number(link.hash.slice('#page-'.length)));
     });
     window.addEventListener('hashchange', readHash);
