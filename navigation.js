@@ -12,7 +12,6 @@
     const pageJumpButton = navigation.querySelector('[data-page-jump]');
     const pageJump = document.getElementById('page-jump');
     const pageInput = document.getElementById('page-number');
-    const pageJumpSubmit = pageJump.querySelector('[type="submit"]');
     pageInput.max = String(totalPages);
     pageJump.querySelector('.page-total').textContent = `/ ${totalPages}`;
     const languageNavigation = document.querySelector('.language-nav');
@@ -24,6 +23,7 @@
     let busy = false, drag = null, progress = 0, turnEpoch = 0;
     let stages = [], animations = [], scrollFrame = 0;
     let mobilePoint = {folio: 1, offset: 0};
+    let pageJumpHasNavigated = false;
 
     const activeBook = () => books[activeIndex];
     const clampPage = number => Math.max(1, Math.min(totalPages, Number(number) || 1));
@@ -49,7 +49,6 @@
       navigation.querySelector('[data-jump="home"]').setAttribute('aria-label', ui.home);
       pageJumpButton.setAttribute('aria-label', ui.goToPage);
       pageInput.setAttribute('aria-label', ui.goToPage);
-      pageJumpSubmit.textContent = ui.go;
       pageJump.lang = book.lang;
       pageJump.dir = book.dir;
       pageJump.style.fontFamily = book.block.style.fontFamily;
@@ -253,13 +252,17 @@
       if (match) jumpTo(Number(match[1]));
     }
 
-    function navigateTo(folio) {
+    function navigateTo(folio, replace = false) {
       const source = wide.matches ? current * 2 + 1 : captureMobilePoint().folio;
       const sourceHash = '#page-' + source;
       if (location.hash !== sourceHash) history.replaceState(null, '', sourceHash);
       const targetHash = '#page-' + clampPage(folio);
-      if (location.hash !== targetHash) history.pushState(null, '', targetHash);
+      if (location.hash !== targetHash) {
+        if (replace) history.replaceState(null, '', targetHash);
+        else history.pushState(null, '', targetHash);
+      }
       jumpTo(folio);
+      return targetHash !== sourceHash;
     }
 
     function closePageJump(restoreFocus = false) {
@@ -272,23 +275,28 @@
     pageJumpButton.addEventListener('click', () => {
       if (!pageJump.hidden) { closePageJump(); return; }
       pageJump.hidden = false;
+      pageJumpHasNavigated = false;
       pageJumpButton.setAttribute('aria-expanded', 'true');
       pageInput.value = String(currentFolio);
       pageInput.focus({preventScroll: true});
       pageInput.select();
     });
+    pageInput.addEventListener('input', () => {
+      if (!pageInput.validity.valid) return;
+      if (navigateTo(pageInput.valueAsNumber, pageJumpHasNavigated)) pageJumpHasNavigated = true;
+    });
     pageJump.addEventListener('submit', event => {
       event.preventDefault();
       if (!pageInput.reportValidity()) return;
-      const folio = pageInput.valueAsNumber;
       closePageJump(true);
-      navigateTo(folio);
     });
     document.addEventListener('click', event => {
       if (!navigation.contains(event.target)) closePageJump();
     });
     navigation.addEventListener('focusout', event => {
-      if (!navigation.contains(event.relatedTarget)) closePageJump();
+      // Safari may blur the input without providing a new focus target.
+      // Let the click handler handle dismissal when there is no focus target.
+      if (event.relatedTarget && !navigation.contains(event.relatedTarget)) closePageJump();
     });
     navigation.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || pageJump.hidden) return;
