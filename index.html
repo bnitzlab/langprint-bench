@@ -69,7 +69,6 @@
     .book-nav .nav-icon:focus { outline: none; }
     .book-nav svg { width: 18px; height: 18px; }
     .page-jump { position: absolute; top: calc(100% + 8px); left: 46px; width: 240px; max-width: calc(100vw - 70px); margin: 0; padding: 16px; border: 1px solid var(--paper-edge); border-radius: 4px; background: var(--paper); box-shadow: 0 5px 18px #00000012; font-size: 14px; line-height: 1.5; }
-    .page-jump label { display: block; margin-bottom: 10px; }
     .page-jump-row { display: flex; align-items: center; gap: 8px; }
     .page-jump input { width: 64px; min-width: 0; height: 40px; padding: 6px 8px; border: 1px solid var(--paper-edge); border-radius: 3px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
     .page-jump input::-webkit-inner-spin-button, .page-jump input::-webkit-outer-spin-button { appearance: none; margin: 0; }
@@ -234,9 +233,8 @@
       </svg>
     </button>
     <form id="page-jump" class="page-jump" hidden>
-      <label for="page-number">Go to page</label>
       <div class="page-jump-row" dir="ltr">
-        <input id="page-number" name="page" type="number" inputmode="numeric" min="1" step="1" value="1" required autocomplete="off" aria-describedby="page-total">
+        <input id="page-number" aria-label="Go to page" name="page" type="number" inputmode="numeric" min="1" step="1" value="1" required autocomplete="off" aria-describedby="page-total">
         <span id="page-total" class="page-total"></span>
         <button type="submit">Go</button>
       </div>

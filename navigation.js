@@ -12,7 +12,6 @@
     const pageJumpButton = navigation.querySelector('[data-page-jump]');
     const pageJump = document.getElementById('page-jump');
     const pageInput = document.getElementById('page-number');
-    const pageJumpLabel = pageJump.querySelector('label');
     const pageJumpSubmit = pageJump.querySelector('[type="submit"]');
     pageInput.max = String(totalPages);
     pageJump.querySelector('.page-total').textContent = `/ ${totalPages}`;
@@ -49,7 +48,7 @@
       const book = activeBook(), ui = book.locale.ui;
       navigation.querySelector('[data-jump="home"]').setAttribute('aria-label', ui.home);
       pageJumpButton.setAttribute('aria-label', ui.goToPage);
-      pageJumpLabel.textContent = ui.goToPage;
+      pageInput.setAttribute('aria-label', ui.goToPage);
       pageJumpSubmit.textContent = ui.go;
       pageJump.lang = book.lang;
       pageJump.dir = book.dir;
